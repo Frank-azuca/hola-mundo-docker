@@ -9,8 +9,19 @@ env:
   IMAGEN: ${{ secrets.DOCKERHUB_USERNAME }}/hola-mundo-docker
 
 jobs:
+  pruebas:
+    name: Pruebas unitarias
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v7
+
+      - name: Ejecutar las pruebas (Node 22, igual que la imagen)
+        run: docker run --rm -v "$PWD":/app -w /app node:22-alpine npm test
+
   construir-y-subir:
     name: Crear, probar y subir imagen a Docker Hub
+    needs: pruebas
     runs-on: ubuntu-latest
     steps:
       - name: Descargar el código

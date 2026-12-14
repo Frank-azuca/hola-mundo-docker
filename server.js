@@ -11,7 +11,16 @@ const html = `<!DOCTYPE html>
 </body>
 </html>`;
 
-http.createServer((req, res) => {
-  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-  res.end(html);
-}).listen(PORT, () => console.log(`Servidor escuchando en el puerto ${PORT}`));
+function crearServidor() {
+  return http.createServer((req, res) => {
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end(html);
+  });
+}
+
+// Solo escucha cuando se ejecuta directamente (node server.js), no al importarlo en las pruebas.
+if (require.main === module) {
+  crearServidor().listen(PORT, () => console.log(`Servidor escuchando en el puerto ${PORT}`));
+}
+
+module.exports = { crearServidor, html };
