@@ -1,0 +1,65 @@
+name: CI/CD - Docker Hub y Render
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  IMAGEN: ${{ secrets.DOCKERHUB_USERNAME }}/hola-mundo-docker
+
+jobs:
+  construir-y-subir:
+    name: Crear, probar y subir imagen a Docker Hub
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v7
+
+      - name: Preparar Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Crear la imagen (local, para probarla)
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: hola-mundo-docker:prueba
+
+      - name: Probar que la web responde
+        run: |
+          docker run -d --name prueba -p 8080:3000 hola-mundo-docker:prueba
+          sleep 3
+          curl -fsS http://localhost:8080 | grep "Hola Mundo"
+          docker stop prueba
+
+      - name: Iniciar sesión en Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Subir la imagen a Docker Hub
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.IMAGEN }}:latest
+            ${{ env.IMAGEN }}:${{ github.sha }}
+
+  desplegar:
+    name: Desplegar a producción en Render
+    needs: construir-y-subir
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pedir a Render que despliegue la imagen nueva
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID }}
+        run: |
+          curl -fsS -X POST "https://api.render.com/v1/services/${RENDER_SERVICE_ID}/deploys" \
+            -H "Authorization: Bearer ${RENDER_API_KEY}" \
+            -H "Accept: application/json" \
+            -H "Content-Type: application/json" \
+            -d "{\"imageUrl\": \"docker.io/${IMAGEN}:${{ github.sha }}\"}"
