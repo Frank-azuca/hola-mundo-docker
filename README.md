@@ -4,7 +4,7 @@ App web "Hola Mundo" en Node.js, empaquetada con Docker.
 
 - Imagen en Docker Hub: https://hub.docker.com/r/20240041/hola-mundo-docker
 - Cada `push` a `main` ejecuta `.github/workflows/ci-cd.yml`:
-  1. Corre las pruebas unitarias (`test/server.test.js`). Si fallan, se detiene.
+  1. Instala las dependencias (`npm ci`) y corre las pruebas unitarias (`npm test`). Si fallan, se detiene.
   2. Crea la imagen, la prueba y la sube a Docker Hub (`latest` y el SHA del commit).
   3. Despliega esa imagen a producción en Render mediante su API.
 
